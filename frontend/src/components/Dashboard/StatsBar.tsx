@@ -1,24 +1,19 @@
 import { Database, AlertTriangle, Wifi } from 'lucide-react'
-import { useStore } from '../../store'
+import { useStats } from '../../hooks/useStats'
 
 export function StatsBar() {
-  const { crawlJobs } = useStore()
-
-  const totalIndexed = crawlJobs.reduce((sum, j) => sum + j.pages_indexed, 0)
-  const activeCrawls = crawlJobs.filter(
-    (j) => j.status === 'pending' || j.status === 'running'
-  ).length
+  const stats = useStats()
 
   return (
     <div className="px-3 pb-3">
       <div className="grid grid-cols-3 gap-1.5">
-        <StatItem icon={<Database className="w-3 h-3" />} value={totalIndexed} label="Indexed" />
+        <StatItem icon={<Database className="w-3 h-3" />} value={stats.indexed} label="Indexed" />
         <StatItem
           icon={<AlertTriangle className="w-3 h-3" />}
-          value={0}
+          value={stats.threats}
           label="Threats"
         />
-        <StatItem icon={<Wifi className="w-3 h-3" />} value={activeCrawls} label="Crawls" />
+        <StatItem icon={<Wifi className="w-3 h-3" />} value={stats.active_crawls} label="Crawls" />
       </div>
     </div>
   )

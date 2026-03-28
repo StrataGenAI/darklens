@@ -157,6 +157,36 @@ class MessageResponse(BaseModel):
 
 # ── Report Schemas ───────────────────────────────────────────────────
 
+# ── Auth Schemas ────────────────────────────────────────────────────
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=3, max_length=255)
+    username: str = Field(..., min_length=3, max_length=100)
+    password: str = Field(..., min_length=8)
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    username: str
+    role: str
+    created_at: Optional[datetime] = None
+
+    model_config = {"from_attributes": True}
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserResponse
+
+
+# ── Report Schemas ───────────────────────────────────────────────────
+
 class ReportExportRequest(BaseModel):
     format: str = Field(default="json", pattern="^(json|pdf)$")
     conversation_id: Optional[int] = None

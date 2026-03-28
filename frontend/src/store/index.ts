@@ -47,7 +47,22 @@ export interface ThreatItem {
   timestamp: string
 }
 
+export interface AuthUser {
+  id: number
+  email: string
+  username: string
+  role: string
+  created_at: string | null
+}
+
 interface AppState {
+  // Auth
+  user: AuthUser | null
+  isAuthenticated: boolean
+  setUser: (user: AuthUser, token: string) => void
+  logout: () => void
+  checkAuth: () => boolean
+
   // Connection
   connected: boolean
   setConnected: (connected: boolean) => void
@@ -83,6 +98,19 @@ interface AppState {
 }
 
 export const useStore = create<AppState>((set) => ({
+  // Auth
+  user: null,
+  isAuthenticated: !!localStorage.getItem('darklens_token'),
+  setUser: (user, token) => {
+    localStorage.setItem('darklens_token', token)
+    set({ user, isAuthenticated: true })
+  },
+  logout: () => {
+    localStorage.removeItem('darklens_token')
+    set({ user: null, isAuthenticated: false })
+  },
+  checkAuth: () => !!localStorage.getItem('darklens_token'),
+
   // Connection
   connected: false,
   setConnected: (connected) => set({ connected }),

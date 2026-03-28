@@ -30,9 +30,20 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
-    """Create all tables (for development — use Alembic in production)."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    """Run Alembic migrations to initialize/update the database schema."""
+    from alembic import command
+    from alembic.config import Config
+    import os
+
+    alembic_cfg = Config(os.path.join(os.path.dirname(__file__), "..", "alembic.ini"))
+    alembic_cfg.set_main_option(
+        "script_location",
+        os.path.join(os.path.dirname(__file__), "..", "alembic"),
+    )
+    alembic_cfg.set_main_option("sqlalchemy.url", settings.database_url)
+
+    # Run migrations synchronously (Alembic handles the async engine internally)
+    command.upgrade(alembic_cfg, "head")
 
 
 async def close_db() -> None:

@@ -6,12 +6,14 @@ import { useCrawlJobs } from '../../hooks/useCrawlJobs'
 import { ConversationList } from './ConversationList'
 import { CrawlStatus } from './CrawlStatus'
 import { StatsBar } from '../Dashboard/StatsBar'
+import { SettingsModal } from '../Settings/SettingsModal'
 
 export function Sidebar() {
   const { connected } = useStore()
   const { startNewChat } = useChat()
   const { crawlJobs, hasActiveJobs } = useCrawlJobs()
   const [showCrawlPanel, setShowCrawlPanel] = useState(true)
+  const [showSettings, setShowSettings] = useState(false)
 
   return (
     <aside className="w-[260px] h-full bg-dark-sidebar border-r border-dark-border flex flex-col flex-shrink-0">
@@ -63,11 +65,16 @@ export function Sidebar() {
 
       {/* Settings */}
       <div className="p-3 border-t border-dark-border">
-        <button className="flex items-center gap-2 text-text-secondary hover:text-text-primary text-xs transition-colors">
+        <button
+          onClick={() => setShowSettings(true)}
+          className="flex items-center gap-2 text-text-secondary hover:text-text-primary text-xs transition-colors"
+        >
           <Settings className="w-4 h-4" />
           Settings
         </button>
       </div>
+
+      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
     </aside>
   )
 }

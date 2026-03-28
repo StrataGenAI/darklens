@@ -4,7 +4,7 @@ import { useStore } from '../../store'
 import { MessageBubble } from './MessageBubble'
 import { InputBar } from './InputBar'
 import { TypingIndicator } from './TypingIndicator'
-import { Shield, Activity } from 'lucide-react'
+import { Shield, Activity, Network } from 'lucide-react'
 
 const EXAMPLE_QUERIES = [
   'Find leaked credentials from financial sector',
@@ -16,9 +16,11 @@ const EXAMPLE_QUERIES = [
 interface ChatWindowProps {
   onToggleThreatFeed: () => void
   showThreatFeed: boolean
+  onToggleGraph?: () => void
+  showGraph?: boolean
 }
 
-export function ChatWindow({ onToggleThreatFeed, showThreatFeed }: ChatWindowProps) {
+export function ChatWindow({ onToggleThreatFeed, showThreatFeed, onToggleGraph, showGraph }: ChatWindowProps) {
   const { messages, sendMessage } = useChat()
   const { isTyping, statusMessage } = useStore()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -53,17 +55,32 @@ export function ChatWindow({ onToggleThreatFeed, showThreatFeed }: ChatWindowPro
           <Shield className="w-5 h-5 text-accent" />
           <span className="text-sm font-medium text-text-primary">Research Agent</span>
         </div>
-        <button
-          onClick={onToggleThreatFeed}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors ${
-            showThreatFeed
-              ? 'bg-accent/20 text-accent'
-              : 'text-text-secondary hover:text-text-primary hover:bg-dark-surface'
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          Threat Feed
-        </button>
+        <div className="flex items-center gap-2">
+          {onToggleGraph && (
+            <button
+              onClick={onToggleGraph}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+                showGraph
+                  ? 'bg-accent/20 text-accent'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-dark-surface'
+              }`}
+            >
+              <Network className="w-4 h-4" />
+              Graph
+            </button>
+          )}
+          <button
+            onClick={onToggleThreatFeed}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+              showThreatFeed
+                ? 'bg-accent/20 text-accent'
+                : 'text-text-secondary hover:text-text-primary hover:bg-dark-surface'
+            }`}
+          >
+            <Activity className="w-4 h-4" />
+            Threat Feed
+          </button>
+        </div>
       </div>
 
       {/* Messages area */}

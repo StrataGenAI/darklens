@@ -6,7 +6,7 @@ from fastapi import FastAPI
 import structlog
 
 from backend.api.middleware import AuditMiddleware, RateLimitMiddleware, setup_cors
-from backend.api.routes import chat, crawl, reports, search
+from backend.api.routes import auth, chat, crawl, graph, reports, search, stats, threats
 from backend.storage.database import close_db, init_db
 from backend.storage.cache import close_redis
 from backend.storage.search import close_es
@@ -45,10 +45,14 @@ app.add_middleware(AuditMiddleware)
 app.add_middleware(RateLimitMiddleware)
 
 # ── Routes ──
+app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(crawl.router)
 app.include_router(search.router)
 app.include_router(reports.router)
+app.include_router(stats.router)
+app.include_router(threats.router)
+app.include_router(graph.router)
 
 
 @app.get("/health")

@@ -18,10 +18,17 @@ logger = structlog.get_logger()
 
 # ── JWT Authentication ───────────────────────────────────────────────
 
+TOKEN_EXPIRY_SECONDS = 86400  # 24 hours
+
+
 def create_token(researcher_id: str) -> str:
-    """Create a JWT token for a researcher."""
+    """Create a JWT token for a researcher with 24h expiry."""
     return jwt.encode(
-        {"sub": researcher_id, "iat": int(time.time())},
+        {
+            "sub": researcher_id,
+            "iat": int(time.time()),
+            "exp": int(time.time()) + TOKEN_EXPIRY_SECONDS,
+        },
         settings.jwt_secret,
         algorithm="HS256",
     )
@@ -30,7 +37,12 @@ def create_token(researcher_id: str) -> str:
 def verify_token(token: str) -> Optional[str]:
     """Verify a JWT token and return the researcher_id, or None."""
     try:
-        payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+        payload = jwt.decode(
+            token,
+            settings.jwt_secret,
+            algorithms=["HS256"],
+            options={"require_exp": True},
+        )
         return payload.get("sub")
     except JWTError:
         return None

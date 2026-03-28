@@ -88,10 +88,21 @@ async def export_report(
 
 @router.get("/{report_id}")
 async def download_report(report_id: str):
-    """Download a generated report."""
+    """Download a generated report in the requested format."""
     report = _reports.get(report_id)
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
+
+    if report["format"] == "pdf":
+        from fastapi.responses import Response
+        from backend.api.pdf_builder import generate_pdf
+
+        pdf_bytes = generate_pdf(report["data"])
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="darklens-report-{report_id}.pdf"'},
+        )
 
     from fastapi.responses import JSONResponse
 

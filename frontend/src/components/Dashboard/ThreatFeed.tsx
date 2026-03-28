@@ -1,12 +1,14 @@
 import { X, AlertTriangle, Shield } from 'lucide-react'
 import { useStore } from '../../store'
 import { threatColor, timeAgo } from '../../lib/formatters'
+import { useThreatFeed } from '../../hooks/useThreatFeed'
 
 interface ThreatFeedProps {
   onClose: () => void
 }
 
 export function ThreatFeed({ onClose }: ThreatFeedProps) {
+  useThreatFeed()
   const { threatFeed } = useStore()
 
   return (
