@@ -1,0 +1,40 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:docs.langchain.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "Bash(npm --version)",
+      "Bash(docker --version)",
+      "Bash(docker compose:*)",
+      "Bash(pip3 show:*)",
+      "Bash(python3 -c \"import langgraph; print\\(langgraph.__version__\\)\")",
+      "Bash(python3 -c \"import fastapi; print\\(fastapi.__version__\\)\")",
+      "Bash(python3 -c \"import anthropic; print\\(anthropic.__version__\\)\")",
+      "Bash(python3:*)",
+      "WebFetch(domain:reference.langchain.com)",
+      "Bash(for dir:*)",
+      "Bash(do touch:*)",
+      "Bash(done)",
+      "Bash(while read:*)",
+      "Bash(do python3:*)",
+      "Bash(echo \"OK: $f#/opt/darklens/\")",
+      "Bash(echo \"FAIL: $f#/opt/darklens/\")",
+      "Bash(pip install:*)",
+      "Bash(source .venv/bin/activate)",
+      "Bash(apt-get update:*)",
+      "Bash(apt-get install:*)",
+      "Bash(DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv python3-full)",
+      "Bash(DEBIAN_FRONTEND=noninteractive apt-get install -y -qq build-essential python3-dev)",
+      "Bash(pip uninstall:*)",
+      "Bash(npm install:*)",
+      "Bash(npx tsc:*)",
+      "Bash(find /opt/darklens -type f -name *test*.py -o -name *test*.ts -o -name *test*.tsx -o -name *.test.py -o -name *.spec.ts)",
+      "Bash(find /opt/darklens -type d -name test* -o -name *test*)",
+      "Bash(pip list:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit -m \"Initial commit: DarkLens OSINT platform:*)"
+    ]
+  }
+}
