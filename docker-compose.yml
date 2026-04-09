@@ -46,9 +46,9 @@ services:
     environment:
       POSTGRES_DB: darklens
       POSTGRES_USER: darklens
-      POSTGRES_PASSWORD: darklens
+      POSTGRES_PASSWORD: 04bc3be24a5b1e7543386f29bc50c4bc
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -63,7 +63,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -82,7 +82,7 @@ services:
       - xpack.security.enabled=false
       - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
     ports:
-      - "9200:9200"
+      - "127.0.0.1:9200:9200"
     volumes:
       - es_data:/usr/share/elasticsearch/data
     healthcheck:
@@ -103,6 +103,7 @@ services:
       - .env
     volumes:
       - ./backend:/app/backend
+      - ./models_cache:/models_cache
     depends_on:
       - redis
       - postgres

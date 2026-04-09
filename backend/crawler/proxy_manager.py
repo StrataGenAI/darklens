@@ -28,7 +28,7 @@ class ProxyManager:
     def _get_controller(self) -> Controller:
         """Lazy-init the Tor controller connection."""
         if self._controller is None:
-            self._controller = Controller.from_port(port=settings.tor_control_port)
+            self._controller = Controller.from_port(address=settings.tor_host, port=settings.tor_control_port)
             self._controller.authenticate(password=settings.tor_control_password)
             logger.info("tor_controller_connected", port=settings.tor_control_port)
         return self._controller

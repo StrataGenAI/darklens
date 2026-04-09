@@ -67,8 +67,13 @@ async def fetch_page(
     domain = _get_domain(url)
     proxy_url = await proxy_manager.get_proxy()
 
-    transport = httpx.AsyncHTTPTransport(proxy=proxy_url)
-    async with httpx.AsyncClient(transport=transport, timeout=30, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        proxy=proxy_url,
+        timeout=60,
+        follow_redirects=True,
+        http2=False,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; DarkLens/1.0; research)"},
+    ) as client:
         # Check robots.txt compliance
         if respect_robots:
             allowed = await check_robots_txt(url, client)

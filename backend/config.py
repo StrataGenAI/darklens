@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     tor_proxy: str = Field(
         default="socks5h://127.0.0.1:9050", description="Tor SOCKS5 proxy URL"
     )
+    tor_host: str = Field(default="127.0.0.1", description="Tor host for control connection")
     tor_control_port: int = Field(default=9051, description="Tor control port")
     tor_control_password: str = Field(default="", description="Tor control password")
 

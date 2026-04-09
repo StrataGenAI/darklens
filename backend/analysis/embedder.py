@@ -10,15 +10,18 @@ logger = structlog.get_logger()
 
 _model = None
 EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+MODEL_LOCAL_PATH = "/models_cache/all-MiniLM-L6-v2"
 EMBEDDING_DIMENSION = 384
 
 
 def _get_model():
-    """Lazy-load the sentence-transformers model."""
+    """Lazy-load the sentence-transformers model from local cache."""
     global _model
     if _model is None:
+        import os
         from sentence_transformers import SentenceTransformer
-        _model = SentenceTransformer(EMBEDDING_MODEL)
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        _model = SentenceTransformer(MODEL_LOCAL_PATH)
         logger.info("embedding_model_loaded", model=EMBEDDING_MODEL)
     return _model
 
@@ -44,24 +47,19 @@ async def embed_and_store(
 ) -> str:
     """Embed a document and store it in Pinecone.
 
-    Args:
-        doc_id: Document ID for reference.
-        text: Text content to embed.
-        metadata: Additional metadata to store with the vector.
-
-    Returns:
-        The vector ID in Pinecone.
+    Returns the vector ID, or a placeholder if embedding is unavailable.
     """
-    # Truncate text to first 512 tokens worth (~2000 chars) for embedding
-    truncated = text[:2000]
-    vector = embed_text(truncated)
     vector_id = f"doc-{doc_id}"
+    try:
+        truncated = text[:2000]
+        vector = embed_text(truncated)
 
-    meta = metadata or {}
-    meta["doc_id"] = doc_id
-    meta["text_preview"] = text[:500]
+        meta = metadata or {}
+        meta["doc_id"] = doc_id
+        meta["text_preview"] = text[:500]
 
-    upsert_embeddings([{"id": vector_id, "values": vector, "metadata": meta}])
-
-    logger.debug("document_embedded", doc_id=doc_id, vector_id=vector_id)
+        upsert_embeddings([{"id": vector_id, "values": vector, "metadata": meta}])
+        logger.debug("document_embedded", doc_id=doc_id, vector_id=vector_id)
+    except Exception as e:
+        logger.warning("embedding_skipped", doc_id=doc_id, error=str(e))
     return vector_id

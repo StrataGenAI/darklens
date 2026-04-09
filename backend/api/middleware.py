@@ -53,9 +53,11 @@ def verify_token(token: str) -> Optional[str]:
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """Redis-backed rate limiter."""
 
+    POLLING_PATHS = {"/api/stats", "/api/threats/feed", "/api/crawl", "/health"}
+
     async def dispatch(self, request: Request, call_next):
-        # Skip rate limiting in debug mode for non-API paths
-        if not request.url.path.startswith("/api"):
+        # Skip rate limiting for non-API paths and polling endpoints
+        if not request.url.path.startswith("/api") or request.url.path in self.POLLING_PATHS:
             return await call_next(request)
 
         # Use IP + path as the rate limit key
