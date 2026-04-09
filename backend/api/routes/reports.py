@@ -1,6 +1,5 @@
 """Report generation and export endpoints."""
 
-import json
 import uuid
 from datetime import datetime, timezone
 
@@ -9,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.middleware import get_current_researcher
-from backend.models.db_models import Conversation, Message
+from backend.models.db_models import Message
 from backend.models.schemas import ReportExportRequest, ReportResponse
 from backend.storage.database import get_db
 

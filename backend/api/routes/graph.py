@@ -53,7 +53,6 @@ async def get_graph(
             }
 
         # Link domain → threat type
-        link_key = f"{domain}->{threat_id}"
         links.append({
             "source": domain,
             "target": threat_id,

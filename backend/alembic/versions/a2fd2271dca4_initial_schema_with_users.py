@@ -1,7 +1,7 @@
 """initial schema with users
 
 Revision ID: a2fd2271dca4
-Revises: 
+Revises:
 Create Date: 2026-03-28 17:10:13.943959
 """
 from typing import Sequence, Union

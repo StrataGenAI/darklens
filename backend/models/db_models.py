@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import ForeignKey, String, Text, Integer, Boolean, Float, DateTime, JSON, func
+from sqlalchemy import ForeignKey, String, Text, Integer, Boolean, DateTime, JSON, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 

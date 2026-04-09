@@ -10,7 +10,6 @@ from urllib.robotparser import RobotFileParser
 import httpx
 import structlog
 
-from backend.config import settings
 from backend.crawler.proxy_manager import proxy_manager
 
 logger = structlog.get_logger()

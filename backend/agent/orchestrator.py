@@ -10,8 +10,6 @@ from backend.agent.tools import (
     crawl_url,
     get_threat_intel,
     search_indexed_data,
-    summarize_content,
-    translate_content,
 )
 from backend.config import settings
 
@@ -137,7 +135,7 @@ async def crawl_node(state: AgentState) -> dict:
 async def analyze_node(state: AgentState) -> dict:
     """Search and analyze indexed data for the query."""
     search_results = await search_indexed_data(state["query"])
-    threat_intel = await get_threat_intel(state["query"])
+    await get_threat_intel(state["query"])
 
     sources = []
     for result in search_results.get("results", [])[:8]:

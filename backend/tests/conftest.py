@@ -1,7 +1,7 @@
 """Shared test fixtures for DarkLens backend tests."""
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio

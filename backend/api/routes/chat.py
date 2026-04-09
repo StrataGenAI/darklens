@@ -1,6 +1,5 @@
 """WebSocket chat endpoint with streaming AI responses."""
 
-import asyncio
 import json
 import time
 
@@ -14,7 +13,6 @@ from backend.agent.memory import (
     update_conversation_title,
 )
 from backend.agent.orchestrator import run_streaming
-from backend.config import settings
 from backend.storage.database import async_session_factory
 
 logger = structlog.get_logger()

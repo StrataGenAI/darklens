@@ -1,13 +1,11 @@
 """Deep web crawler for login-gated and non-indexed content."""
 
-import asyncio
 from typing import Any, Optional
 
 import httpx
 from bs4 import BeautifulSoup
 import structlog
 
-from backend.config import settings
 from backend.crawler.proxy_manager import proxy_manager
 
 logger = structlog.get_logger()
