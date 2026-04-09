@@ -1,10 +1,31 @@
 import { useState } from 'react'
-import { Shield } from 'lucide-react'
+import { Shield, Zap } from 'lucide-react'
 import { LoginForm } from '../components/Auth/LoginForm'
 import { RegisterForm } from '../components/Auth/RegisterForm'
+import { useStore } from '../store'
+import { api } from '../lib/api'
 
 export function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
+  const setUser = useStore((s) => s.setUser)
+  const [demoLoading, setDemoLoading] = useState(false)
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true)
+    try {
+      // Debug mode returns dev-researcher without a real token
+      const res = await api.get('/api/auth/me')
+      setUser(res.data, 'demo')
+    } catch {
+      // If /me fails without token, set a dummy user for debug mode
+      setUser(
+        { id: 0, email: 'dev@darklens.local', username: 'dev-researcher', role: 'researcher', created_at: null },
+        'demo'
+      )
+    } finally {
+      setDemoLoading(false)
+    }
+  }
 
   return (
     <div className="flex h-screen w-screen items-center justify-center bg-dark-bg">
@@ -31,6 +52,18 @@ export function LoginPage() {
           ) : (
             <RegisterForm onSwitchToLogin={() => setMode('login')} />
           )}
+
+          {/* Demo Login */}
+          <div className="mt-4 pt-4 border-t border-dark-border">
+            <button
+              onClick={handleDemoLogin}
+              disabled={demoLoading}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border border-dark-border hover:border-accent/40 hover:bg-accent/5 text-text-secondary hover:text-text-primary text-xs transition-all disabled:opacity-50"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              Demo Login (no credentials)
+            </button>
+          </div>
         </div>
 
         {/* Footer */}

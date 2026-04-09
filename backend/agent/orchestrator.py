@@ -2,7 +2,6 @@
 
 from typing import Any, AsyncGenerator, TypedDict
 
-import anthropic
 from langgraph.graph import END, START, StateGraph
 import structlog
 
@@ -21,11 +20,49 @@ logger = structlog.get_logger()
 _client = None
 
 
-def _get_client() -> anthropic.AsyncAnthropic:
+def _get_client():
+    """Get the LLM client based on the configured provider."""
     global _client
     if _client is None:
-        _client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+        if settings.llm_provider == "ollama":
+            from openai import AsyncOpenAI
+            _client = AsyncOpenAI(
+                base_url=f"{settings.ollama_base_url}/v1",
+                api_key="ollama",
+            )
+        else:
+            import anthropic
+            _client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
     return _client
+
+
+def _get_model() -> str:
+    if settings.llm_provider == "ollama":
+        return settings.ollama_model
+    return settings.default_model
+
+
+async def _llm_call(system: str, user_content: str, max_tokens: int = 256) -> str:
+    """Unified LLM call that works with both providers."""
+    client = _get_client()
+    if settings.llm_provider == "ollama":
+        response = await client.chat.completions.create(
+            model=_get_model(),
+            max_tokens=max_tokens,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user_content},
+            ],
+        )
+        return response.choices[0].message.content.strip()
+    else:
+        response = await client.messages.create(
+            model=_get_model(),
+            max_tokens=max_tokens,
+            system=system,
+            messages=[{"role": "user", "content": user_content}],
+        )
+        return response.content[0].text.strip()
 
 
 # ── Agent state ──────────────────────────────────────────────────────
@@ -46,31 +83,16 @@ class AgentState(TypedDict):
 
 async def plan_node(state: AgentState) -> dict:
     """Decide the approach for the user's query."""
-    client = _get_client()
     prompt = PLAN_PROMPT.format(query=state["query"])
-
-    response = await client.messages.create(
-        model=settings.default_model,
-        max_tokens=256,
-        system="You are a research planning assistant.",
-        messages=[{"role": "user", "content": prompt}],
-    )
-    plan = response.content[0].text.strip()
+    plan = await _llm_call("You are a research planning assistant.", prompt, max_tokens=256)
     logger.info("plan_generated", plan=plan[:100])
     return {"plan": plan}
 
 
 async def route_node(state: AgentState) -> dict:
     """Determine which action branch to take."""
-    client = _get_client()
     prompt = ROUTE_PROMPT.format(plan=state["plan"], query=state["query"])
-
-    response = await client.messages.create(
-        model=settings.default_model,
-        max_tokens=32,
-        messages=[{"role": "user", "content": prompt}],
-    )
-    route = response.content[0].text.strip().lower()
+    route = (await _llm_call("You are a routing assistant.", prompt, max_tokens=32)).lower()
 
     # Normalize to valid routes
     if "crawl" in route:
@@ -133,16 +155,11 @@ async def analyze_node(state: AgentState) -> dict:
         for r in search_results.get("results", [])[:8]
     )
 
-    client = _get_client()
-    response = await client.messages.create(
-        model=settings.default_model,
+    analysis = await _llm_call(
+        SYSTEM_PROMPT,
+        ANALYZE_PROMPT.format(query=state["query"], data=data_summary),
         max_tokens=1024,
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": ANALYZE_PROMPT.format(
-            query=state["query"], data=data_summary
-        )}],
     )
-    analysis = response.content[0].text
 
     return {"analysis": analysis, "sources": sources}
 
@@ -165,15 +182,13 @@ async def respond_node(state: AgentState) -> dict:
         "content": f"{state['query']}\n\n---\nInternal context (do not quote verbatim):\n{context}" if context else state["query"],
     })
 
-    client = _get_client()
-    response = await client.messages.create(
-        model=settings.default_model,
+    response_text = await _llm_call(
+        SYSTEM_PROMPT,
+        messages[-1]["content"],
         max_tokens=2048,
-        system=SYSTEM_PROMPT,
-        messages=messages,
     )
 
-    return {"response": response.content[0].text}
+    return {"response": response_text}
 
 
 # ── Graph construction ───────────────────────────────────────────────
@@ -182,22 +197,22 @@ def build_graph() -> StateGraph:
     """Build and compile the LangGraph agent."""
     graph = StateGraph(AgentState)
 
-    graph.add_node("plan", plan_node)
-    graph.add_node("route", route_node)
-    graph.add_node("crawl", crawl_node)
-    graph.add_node("analyze", analyze_node)
-    graph.add_node("respond", respond_node)
+    graph.add_node("plan_step", plan_node)
+    graph.add_node("route_step", route_node)
+    graph.add_node("crawl_step", crawl_node)
+    graph.add_node("analyze_step", analyze_node)
+    graph.add_node("respond_step", respond_node)
 
-    graph.add_edge(START, "plan")
-    graph.add_edge("plan", "route")
-    graph.add_conditional_edges("route", route_decision, {
-        "crawl": "crawl",
-        "analyze": "analyze",
-        "respond": "respond",
+    graph.add_edge(START, "plan_step")
+    graph.add_edge("plan_step", "route_step")
+    graph.add_conditional_edges("route_step", route_decision, {
+        "crawl": "crawl_step",
+        "analyze": "analyze_step",
+        "respond": "respond_step",
     })
-    graph.add_edge("crawl", "analyze")
-    graph.add_edge("analyze", "respond")
-    graph.add_edge("respond", END)
+    graph.add_edge("crawl_step", "analyze_step")
+    graph.add_edge("analyze_step", "respond_step")
+    graph.add_edge("respond_step", END)
 
     return graph.compile()
 

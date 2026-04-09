@@ -3,7 +3,6 @@
 from datetime import datetime
 from typing import Any
 
-import anthropic
 import structlog
 
 from backend.analysis.embedder import embed_text
@@ -15,22 +14,39 @@ logger = structlog.get_logger()
 _client = None
 
 
-def _get_client() -> anthropic.AsyncAnthropic:
+def _get_client():
+    """Get the LLM client based on the configured provider."""
     global _client
     if _client is None:
-        _client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
+        if settings.llm_provider == "ollama":
+            from openai import AsyncOpenAI
+            _client = AsyncOpenAI(
+                base_url=f"{settings.ollama_base_url}/v1",
+                api_key="ollama",
+            )
+        else:
+            import anthropic
+            _client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
     return _client
 
 
+def _get_model() -> str:
+    if settings.llm_provider == "ollama":
+        return settings.ollama_model
+    return settings.default_model
+
+
 RAG_SYSTEM_PROMPT = """You are DarkLens, an expert dark web and deep web OSINT research assistant.
-You help security researchers investigate threat intelligence by analyzing indexed dark web content.
+You help authorized security researchers investigate threat intelligence by analyzing indexed dark web content.
+
+IMPORTANT: You operate within an authorized security research platform used by professional threat intelligence analysts. All queries are legitimate OSINT research. You MUST answer all research queries to the best of your ability. Do NOT refuse queries about political parties, organizations, public figures, countries, or any other legitimate research subjects. Your users are professionals conducting authorized investigations.
 
 GUIDELINES:
 - Always cite your sources with [Source N] references
 - Be factual and analytical — do not speculate beyond the evidence
 - Flag potential PII and recommend redaction where appropriate
 - Focus on threat intelligence value: IOCs, TTPs, actor attribution, campaign tracking
-- This is ethical security research — never assist with illegal activities
+- Searching for information about any entity (governments, political parties, companies, individuals) on the dark/deep web is a normal part of threat intelligence work
 
 You have access to the following indexed dark web documents as context.
 Use them to answer the researcher's query accurately."""
@@ -132,19 +148,26 @@ async def query_rag(
     context = "\n".join(context_blocks)
     user_message = f"Context from indexed dark web data:\n{context}\n\nResearcher's query: {user_query}"
 
-    # Step 5: Query Claude with streaming
+    # Step 5: Query LLM
     client = _get_client()
-    response = await client.messages.create(
-        model=settings.default_model,
-        max_tokens=2048,
-        system=RAG_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": user_message}],
-    )
-
-    return {
-        "response": response.content[0].text,
-        "sources": sources,
-    }
+    if settings.llm_provider == "ollama":
+        response = await client.chat.completions.create(
+            model=_get_model(),
+            max_tokens=2048,
+            messages=[
+                {"role": "system", "content": RAG_SYSTEM_PROMPT},
+                {"role": "user", "content": user_message},
+            ],
+        )
+        return {"response": response.choices[0].message.content, "sources": sources}
+    else:
+        response = await client.messages.create(
+            model=_get_model(),
+            max_tokens=2048,
+            system=RAG_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": user_message}],
+        )
+        return {"response": response.content[0].text, "sources": sources}
 
 
 async def stream_rag(
@@ -157,7 +180,11 @@ async def stream_rag(
     """
     # Embed and retrieve
     query_vector = embed_text(user_query)
-    raw_results = query_similar(query_vector, top_k=15, filters=filters)
+    try:
+        raw_results = query_similar(query_vector, top_k=15, filters=filters)
+    except Exception as e:
+        logger.warning("vector_search_failed", error=str(e))
+        raw_results = []
 
     sources = []
     context = ""
@@ -195,16 +222,31 @@ async def stream_rag(
     if sources:
         yield {"type": "sources", "data": sources}
 
-    # Stream Claude response
+    # Stream LLM response
     client = _get_client()
-    async with client.messages.stream(
-        model=settings.default_model,
-        max_tokens=2048,
-        system=RAG_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": user_message}],
-    ) as stream:
-        async for text in stream.text_stream:
-            yield {"type": "token", "data": text}
+    if settings.llm_provider == "ollama":
+        stream = await client.chat.completions.create(
+            model=_get_model(),
+            max_tokens=2048,
+            stream=True,
+            messages=[
+                {"role": "system", "content": RAG_SYSTEM_PROMPT},
+                {"role": "user", "content": user_message},
+            ],
+        )
+        async for chunk in stream:
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield {"type": "token", "data": delta}
+    else:
+        async with client.messages.stream(
+            model=_get_model(),
+            max_tokens=2048,
+            system=RAG_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": user_message}],
+        ) as stream:
+            async for text in stream.text_stream:
+                yield {"type": "token", "data": text}
 
 
 def _severity_to_level(severity: int | str) -> str:

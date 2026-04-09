@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { useStore } from '../store'
 
 interface WSMessage {
-  type: 'token' | 'source' | 'status' | 'end' | 'error'
+  type: 'token' | 'sources' | 'status' | 'end' | 'error'
   data: any
 }
 
@@ -10,6 +10,7 @@ export function useWebSocket(sessionId: string | null) {
   const wsRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout>>()
   const reconnectAttempts = useRef(0)
+  const pendingRef = useRef<string | null>(null)
 
   const {
     setConnected,
@@ -24,6 +25,12 @@ export function useWebSocket(sessionId: string | null) {
   const connect = useCallback(() => {
     if (!sessionId) return
 
+    // Close existing connection if any
+    if (wsRef.current) {
+      wsRef.current.onclose = null
+      wsRef.current.close()
+    }
+
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     const host = window.location.host
     const url = `${protocol}//${host}/ws/chat/${sessionId}`
@@ -34,6 +41,11 @@ export function useWebSocket(sessionId: string | null) {
     ws.onopen = () => {
       setConnected(true)
       reconnectAttempts.current = 0
+      // Flush any pending message that was sent before the connection was ready
+      if (pendingRef.current) {
+        ws.send(JSON.stringify({ content: pendingRef.current }))
+        pendingRef.current = null
+      }
     }
 
     ws.onmessage = (event) => {
@@ -47,7 +59,7 @@ export function useWebSocket(sessionId: string | null) {
           appendToLastMessage(msg.data)
           break
 
-        case 'source':
+        case 'sources':
           if (lastAssistant) {
             setMessageSources(lastAssistant.id, msg.data)
           }
@@ -68,6 +80,10 @@ export function useWebSocket(sessionId: string | null) {
         case 'error':
           setIsTyping(false)
           setStatusMessage(null)
+          if (lastAssistant) {
+            appendToLastMessage(`\n\n⚠️ ${msg.data}`)
+            finishStreaming(lastAssistant.id)
+          }
           console.error('WS error:', msg.data)
           break
       }
@@ -94,13 +110,19 @@ export function useWebSocket(sessionId: string | null) {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
       }
-      wsRef.current?.close()
+      if (wsRef.current) {
+        wsRef.current.onclose = null
+        wsRef.current.close()
+      }
     }
   }, [connect])
 
   const sendMessage = useCallback((content: string) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ content }))
+    } else {
+      // Queue the message — it will be sent when the connection opens
+      pendingRef.current = content
     }
   }, [])
 

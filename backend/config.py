@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     anthropic_api_key: str = Field(default="", description="Anthropic API key")
     default_model: str = Field(default="claude-sonnet-4-20250514", description="Default Claude model")
 
+    # --- LLM Provider ---
+    llm_provider: str = Field(default="ollama", description="LLM provider: 'anthropic' or 'ollama'")
+    ollama_base_url: str = Field(default="http://ollama:11434", description="Ollama API base URL")
+    ollama_model: str = Field(default="llama3.2", description="Ollama model name")
+
     # --- Pinecone ---
     pinecone_api_key: str = Field(default="", description="Pinecone API key")
     pinecone_index: str = Field(default="darklens", description="Pinecone index name")

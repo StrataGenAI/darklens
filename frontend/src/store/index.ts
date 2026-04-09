@@ -97,6 +97,10 @@ interface AppState {
   setStatusMessage: (msg: string | null) => void
 }
 
+function generateSessionId(): string {
+  return `session-${Math.random().toString(36).substring(2, 12)}`
+}
+
 export const useStore = create<AppState>((set) => ({
   // Auth
   user: null,
@@ -118,7 +122,7 @@ export const useStore = create<AppState>((set) => ({
   // Conversations
   conversations: [],
   setConversations: (conversations) => set({ conversations }),
-  activeSessionId: null,
+  activeSessionId: generateSessionId(),
   setActiveSessionId: (id) => set({ activeSessionId: id }),
 
   // Messages

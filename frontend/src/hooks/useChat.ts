@@ -22,12 +22,7 @@ export function useChat() {
     (content: string) => {
       if (!content.trim()) return
 
-      // Ensure we have a session
-      let sessionId = activeSessionId
-      if (!sessionId) {
-        sessionId = `session-${generateId()}`
-        setActiveSessionId(sessionId)
-      }
+      // Session is always initialized by the store, no need to create here
 
       // Add user message
       const userMsg: Message = {
@@ -49,7 +44,7 @@ export function useChat() {
       addMessage(assistantMsg)
       setIsTyping(true)
 
-      // Send via WebSocket
+      // Send via WebSocket — will be queued if connection isn't ready yet
       wsSend(content.trim())
     },
     [activeSessionId, setActiveSessionId, addMessage, setIsTyping, wsSend]
